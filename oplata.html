@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Оплата — Кофейня от Мафени</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="pay">
+  <h1>Оформление заказа</h1>
+  <div class="box">
+  <p id="order"></p>
+  <label>Имя <span id="name-error" class="error"></span>
+    <input type="text" id="name-input">
+  </label>
+  <label>Телефон <span id="phone-error" class="error"></span>
+    <input type="tel" id="phone-input">
+  </label>
+  <button type="button" class="btn" id="pay">Оплатить</button>
+  <p id="thanks" class="thanks"></p>
+</div>
+  <p><a href="index.html">← Вернуться в меню</a></p>
+  <script>
+  const params = new URLSearchParams(location.search);
+  const tovar = params.get('tovar');
+  const cena = params.get('cena');
+  const order = document.getElementById('order');
+
+  if (tovar && cena) {
+    order.textContent = 'Вы выбрали: ' + tovar + ', ' + cena + ' ₽';
+  } else {
+    order.textContent = 'Товар не выбран';
+  }
+  const payButton = document.getElementById('pay');
+const nameInput = document.getElementById('name-input');
+const phoneInput = document.getElementById('phone-input');
+const nameError = document.getElementById('name-error');
+const phoneError = document.getElementById('phone-error');
+const thanks = document.getElementById('thanks');
+
+payButton.addEventListener('click', function () {
+  let allFilled = true;
+    const nameText = nameInput.value.trim();
+
+  if (nameText === '') {
+    nameError.textContent = 'Обязательное поле';
+    allFilled = false;
+  } else if (nameText.length < 2) {
+    nameError.textContent = 'Слишком короткое имя';
+    allFilled = false;
+  } else if (/\d/.test(nameText)) {
+    nameError.textContent = 'В имени не должно быть цифр';
+    allFilled = false; 
+  } else {
+    nameError.textContent = '';
+  }
+
+  const phoneText = phoneInput.value.trim();
+  const phoneDigits = phoneText.replace(/\D/g, '');
+  const phoneLooksOk = /^[0-9+\-() ]+$/.test(phoneText)
+    && phoneDigits.length >= 10
+    && phoneDigits.length <= 15;
+
+  if (phoneText === '') {
+    phoneError.textContent = 'Обязательное поле';
+    allFilled = false;
+  } else if (!phoneLooksOk) {
+    phoneError.textContent = 'Некорректный номер';
+    allFilled = false;
+  } else {
+    phoneError.textContent = '';
+  }
+
+
+    if (allFilled) {
+    thanks.textContent = 'Отправляем заказ...';
+    payButton.disabled = true;
+
+    fetch('http://127.0.0.1:5000/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: nameText,
+        phone: phoneText,
+        item: (tovar && cena) ? tovar + ', ' + cena + ' ₽' : 'Товар не выбран'
+      })
+    })
+      .then(function (response) {
+        if (response.ok) {
+          thanks.textContent = 'Спасибо за заказ!';
+        } else {
+          thanks.textContent = 'Не удалось отправить заказ, попробуйте ещё раз';
+        }
+      })
+      .catch(function () {
+        thanks.textContent = 'Нет связи с сервером. Он запущен?';
+      })
+      .finally(function () {
+        payButton.disabled = false;
+      });
+  } else {
+    thanks.textContent = '';
+  }
+});
+</script>
+</body>
+</html>
